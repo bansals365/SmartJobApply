@@ -7,6 +7,18 @@ run:
 
 filters:
   include_keywords: ["java", "spring boot", "spring", "backend", "j2ee", "microservice"]
+  # Titles with no include keyword are applied to only if they are one of these
+  # generic roles AND the JD mentions Java/Spring Boot/J2EE
+  generic_titles:
+    - "software engineer"
+    - "software developer"
+    - "software development engineer"
+    - "sde"
+    - "full stack"
+    - "fullstack"
+    - "full-stack"
+    - "application developer"
+    - "programmer"
   # Matched against the company name (exclude_keywords only checks the title)
   exclude_companies:
     - "Accenture"
@@ -48,6 +60,8 @@ filters:
     - "qa engineer"
     - "tester"
     - "sdet"
+    - "engineer in test"
+    - "test engineer"
     - "quality assurance"
     - "quality engineer"
     - "test automation"
@@ -59,15 +73,26 @@ filters:
     - "t24"
     - "aem"
     - "feba"
+    - "3dexperience"
+    - "enovia"
+    - "agentic"
+    - "ai developer"
+    - "ai engineer"
+    - "genai"
+    - "gen ai"
+    - "axiom"
+    - "kdb"
+    - "golang"
+    - "go developer"
 
 search:
   # Naukri searches each keyword separately
-  keywords: ["Java Developer", "Java Backend Developer", "Spring Boot Developer"]
+  keywords: ["Java Developer", "Java Backend Developer", "Spring Boot Developer", "Java Software Engineer", "Java Full Stack Developer", "Java Microservices Developer", "Senior Java Developer"]
   location: ""
 
 site:
   naukri:
-    max_scroll_pages: 5
+    max_scroll_pages: 8
     easy_apply_only: true
     min_experience: 3
     # Only jobs posted in the last N days (Naukri jobAge filter: 1, 3, 7, 15, 30)
@@ -83,7 +108,7 @@ site:
       - "bengaluru"
       - "hyderabad"
   naukrigulf:
-    max_pages: 5
+    max_pages: 8
     easy_apply_only: true
     experience_years: 4
     # Skip only jobs asking more than experience_years + tolerance (lower ones are kept)
@@ -97,6 +122,11 @@ site:
       - "Spring Boot Developer"
       - "Java Software Engineer"
       - "Java Full Stack Developer"
+      - "Java Microservices Developer"
+      - "Senior Java Developer"
+      - "J2EE Developer"
+      - "Backend Developer"
+      - "Java Engineer"
   linkedin:
     easy_apply_only: true
     job_query: "Java Developer"

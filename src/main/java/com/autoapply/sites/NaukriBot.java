@@ -102,7 +102,8 @@ public class NaukriBot {
                         // Naukri pads thin result sets with unrelated jobs (Sales Executive,
                         // ...). Once a whole page has no relevant title, later pages won't either.
                         boolean anyRelevant = cards.stream().anyMatch(c -> c.findElements(By.cssSelector("a.title")).stream()
-                                .anyMatch(a -> filter.titleHasInclude(a.getText())));
+                                .map(WebElement::getText)
+                                .anyMatch(t -> filter.titleHasInclude(t) || (filter.titleAllowed(t) && filter.titleIsGeneric(t))));
                         if (!anyRelevant) {
                             System.out.println("✅ No relevant jobs left for: " + keyword);
                             break;

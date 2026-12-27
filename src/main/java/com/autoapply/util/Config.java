@@ -32,10 +32,13 @@ public class Config {
         private List<String> include_keywords;
         private List<String> exclude_keywords;
         private List<String> exclude_companies = new java.util.ArrayList<>();
+        private List<String> generic_titles = new java.util.ArrayList<>();
         public List<String> getInclude_keywords() { return include_keywords; }
         public List<String> getExclude_keywords() { return exclude_keywords; }
         public List<String> getExclude_companies() { return exclude_companies; }
+        public List<String> getGeneric_titles() { return generic_titles; }
         public void setExclude_companies(List<String> exclude_companies) { this.exclude_companies = exclude_companies; }
+        public void setGeneric_titles(List<String> generic_titles) { this.generic_titles = generic_titles; }
 
         public void setInclude_keywords(List<String> include_keywords) {
             this.include_keywords = include_keywords;

@@ -81,7 +81,14 @@ public class NaukriGulfBot {
                         String url = searchUrl(kw, loc, page);
                         System.out.println("🔍 Search URL: " + url);
                         driver.get(url);
-                        Utils.humanSleep(2.0, 3.0);
+                        // The result list sometimes renders well after page load; a fixed
+                        // sleep read 0 jobs on pages that actually had 30. Wait for job
+                        // links, and reload once before treating the page as empty.
+                        if (!waitForJobLinks(driver)) {
+                            driver.navigate().refresh();
+                            waitForJobLinks(driver);
+                        }
+                        Utils.humanSleep(1.0, 1.5);
                         debugDump(driver, "srp");
 
                         List<Map<String, String>> jobs = collectJobs(driver);
@@ -232,6 +239,16 @@ public class NaukriGulfBot {
     // Collect job links from the result page. Naukri Gulf job detail URLs contain
     // "-jid-<digits>", which is far more stable than the card CSS classes.
     @SuppressWarnings("unchecked")
+    private boolean waitForJobLinks(WebDriver driver) {
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(15))
+                    .until(d -> !d.findElements(By.cssSelector("a[href*='-jid-']")).isEmpty());
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
     private List<Map<String, String>> collectJobs(WebDriver driver) {
         // Lazy-loaded cards: scroll to the bottom once before reading.
         JavascriptExecutor js = (JavascriptExecutor) driver;

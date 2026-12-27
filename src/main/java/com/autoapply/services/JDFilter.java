@@ -27,12 +27,23 @@ public class JDFilter {
 
     public boolean titleHasInclude(String title) {
         if (title == null) return false;
-        String t = title.toLowerCase(Locale.ROOT);
+        // Strip "javascript" / "java script" first so its "java" prefix isn't taken for Java
+        String t = title.toLowerCase(Locale.ROOT).replaceAll("java[\\s-]*script", " ");
         return cfg.getFilters().getInclude_keywords().stream()
                 .anyMatch(k -> t.contains(k.toLowerCase(Locale.ROOT)));
     }
 
-    // Full check — exclude only on title, include on title+JD
+    public boolean titleIsGeneric(String title) {
+        if (title == null) return false;
+        String t = title.toLowerCase(Locale.ROOT);
+        return cfg.getFilters().getGeneric_titles().stream()
+                .anyMatch(k -> t.contains(k.toLowerCase(Locale.ROOT)));
+    }
+
+    // Full check — exclude only on title. A title without an include keyword
+    // passes only if it is a generic role ("Software Engineer", "Full Stack
+    // Developer", ...) whose JD actually asks for Java/Spring. Niche titles
+    // (Avaloq, Neo4j, KDB, ...) whose JD merely mentions java are rejected.
     public boolean shouldApply(String title, String jdText) {
         String t = (title == null ? "" : title).toLowerCase(Locale.ROOT);
         String jd = (jdText == null ? "" : jdText).toLowerCase(Locale.ROOT);
@@ -41,10 +52,12 @@ public class JDFilter {
         boolean titleExcluded = cfg.getFilters().getExclude_keywords().stream()
                 .anyMatch(k -> t.contains(k.toLowerCase(Locale.ROOT)));
         if (titleExcluded) return false;
+        if (titleHasInclude(title)) return true;
 
-        // Include keyword must appear somewhere in title or JD
-        String combined = t + " " + jd;
-        return cfg.getFilters().getInclude_keywords().stream()
-                .anyMatch(k -> combined.contains(k.toLowerCase(Locale.ROOT)));
+        // \bjava\b so "javascript" doesn't count
+        return titleIsGeneric(title) && JAVA_IN_JD.matcher(jd).find();
     }
+
+    private static final java.util.regex.Pattern JAVA_IN_JD =
+            java.util.regex.Pattern.compile("\\b(java(?![\\s-]*script)|spring ?boot|j2ee)\\b");
 }

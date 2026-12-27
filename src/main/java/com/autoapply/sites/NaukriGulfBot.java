@@ -570,6 +570,10 @@ public class NaukriGulfBot {
             String l = normalizePeriod(labelOf(driver, o).toLowerCase());
             if (l.equals(ans)) return o;
         }
+        List<String> labels = new ArrayList<>();
+        for (WebElement o : options) labels.add(labelOf(driver, o));
+        int range = NaukriAnswers.rangeOption(labels, answer);
+        if (range >= 0) return options.get(range);
         for (WebElement o : options) {
             String l = normalizePeriod(labelOf(driver, o).toLowerCase());
             if (l.length() < 2) continue;

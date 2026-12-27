@@ -30,6 +30,8 @@ marital_status: "YOUR_MARITAL_STATUS"
 
 # --- Notice period / contact ---
 notice_period_days: "30"                 # 0 = immediate joiner
+last_working_day: ""           # fill only after resigning, e.g. "15 March 2027"; empty = not serving notice
+offer_in_hand: "No"             # other job offers / counter offers you hold
 country_code: "+91"
 mobile: "YOUR_10_DIGIT_MOBILE"
 past_companies: ""                       # comma-separated earlier employers, e.g. "TCS, Infosys"

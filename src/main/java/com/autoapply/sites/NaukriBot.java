@@ -614,6 +614,10 @@ public class NaukriBot {
             String labelText = NaukriAnswers.normalizePeriod(getRadioLabel(driver, radio).toLowerCase().trim());
             if (labelText.equals(ans)) return radio;
         }
+        List<String> labels = new ArrayList<>();
+        for (WebElement r : radios) labels.add(getRadioLabel(driver, r));
+        int range = NaukriAnswers.rangeOption(labels, answer);
+        if (range >= 0) return radios.get(range);
         for (WebElement radio : radios) {
             String labelText = NaukriAnswers.normalizePeriod(getRadioLabel(driver, radio).toLowerCase().trim());
             if (labelText.length() < 2) continue;

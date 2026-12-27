@@ -14,6 +14,10 @@ public class NaukriAnswers {
         String contact = contactAnswer(q);
         if (contact != null) return contact;
 
+        // === Other job offers ===
+        String offer = offerAnswer(q);
+        if (offer != null) return offer;
+
         // === Name — may be combined with qualification / passing year in one question ===
         String name = Answers.get("full_name", "");
         if (!name.isEmpty() && q.matches(".*\\b(full name|your name|candidate name|name as per)\\b.*")) {
@@ -72,6 +76,10 @@ public class NaukriAnswers {
         }
 
         // === Notice Period ===
+        if (q.matches(".*\\b(employment|working|job) status\\b.*")) {
+            return Answers.get("last_working_day", "").isEmpty()
+                    ? "Currently employed" : "Currently employed and serving notice period";
+        }
         String notice = noticeAnswer(q);
         if (notice != null) return notice;
 
@@ -217,6 +225,8 @@ public class NaukriAnswers {
         for (WebElement opt : options) {
             if (opt.getText().trim().toLowerCase().equals(answer)) return opt;
         }
+        int range = rangeOption(options.stream().map(o -> o.getText()).toList(), answer);
+        if (range >= 0) return options.get(range);
         // Partial match
         for (WebElement opt : options) {
             String t = opt.getText().trim().toLowerCase();
@@ -234,6 +244,45 @@ public class NaukriAnswers {
             }
         }
         return options.get(0);
+    }
+
+    // Numeric answers against range options ("0-1 years", "3+ years", ">3 years",
+    // "No experience"). Returns the index of the range holding the answer, the one with
+    // the highest lower bound if several do ("4-6" over "2-4"), or -1 if none does.
+    public static int rangeOption(java.util.List<String> labels, String answer) {
+        java.util.regex.Matcher a = java.util.regex.Pattern
+                .compile("(\\d+(?:\\.\\d+)?)(?:\\s*(?:years?|yrs?))?").matcher(answer.toLowerCase().trim());
+        if (!a.matches()) return -1;
+        double val = Double.parseDouble(a.group(1));
+        String num = "(\\d+(?:\\.\\d+)?)", unit = "\\s*(?:years?|yrs?|lpa|lakhs?|lacs?)?";
+        int best = -1;
+        double bestLow = -1;
+        for (int i = 0; i < labels.size(); i++) {
+            String l = labels.get(i).toLowerCase().trim().replaceAll("\\s*(of )?(experience|exp)\\.?$", "");
+            double low, high = Double.MAX_VALUE;
+            boolean lowOpen = false, highOpen = false;
+            java.util.regex.Matcher m;
+            if (l.equals("no") || l.equals("none") || l.equals("fresher")) {
+                low = high = 0;
+            } else if ((m = java.util.regex.Pattern.compile(num + unit + "\\s*(?:-|–|to)\\s*" + num + unit).matcher(l)).matches()) {
+                low = Double.parseDouble(m.group(1));
+                high = Double.parseDouble(m.group(2));
+            } else if ((m = java.util.regex.Pattern.compile("(>=?|more than|above|over)\\s*" + num + "\\s*\\+?" + unit).matcher(l)).matches()) {
+                low = Double.parseDouble(m.group(2));
+                lowOpen = !m.group(1).equals(">=");
+            } else if ((m = java.util.regex.Pattern.compile("(<=?|less than|below|under|up ?to)\\s*" + num + unit).matcher(l)).matches()) {
+                low = 0;
+                high = Double.parseDouble(m.group(2));
+                highOpen = !m.group(1).equals("<=") && !m.group(1).startsWith("up");
+            } else if ((m = java.util.regex.Pattern.compile(num + unit + "\\s*(?:\\+|and above|or more|plus)" + unit).matcher(l)).matches()) {
+                low = Double.parseDouble(m.group(1));
+            } else if ((m = java.util.regex.Pattern.compile(num + unit).matcher(l)).matches()) {
+                low = high = Double.parseDouble(m.group(1));
+            } else continue;
+            boolean in = (lowOpen ? val > low : val >= low) && (highOpen ? val < high : val <= high);
+            if (in && low > bestLow) { best = i; bestLow = low; }
+        }
+        return best;
     }
 
     // Notice-period options come as "30 days", "1 Month", "One month", ... — map
@@ -339,7 +388,9 @@ public class NaukriAnswers {
     static String contactAnswer(String q) {
         String cc = Answers.get("country_code", "+91");
         String mobile = Answers.get("mobile", "");
-        boolean phoneQ = q.matches(".*\\b(mobile|phone|contact number|whatsapp|cell)\\b.*");
+        // "experience in mobile application development" is about a skill, not a number
+        boolean phoneQ = q.matches(".*\\b(mobile|phone|contact number|whatsapp|cell)\\b.*")
+                && !q.contains("experience") && !q.matches(".*\\bmobile (app|application|development|testing)s?\\b.*");
         if (q.contains("country code") || q.contains("dial code") || q.matches(".*\\bisd\\b.*")) {
             return phoneQ && !mobile.isEmpty() && q.contains("with") ? cc + " " + mobile : cc;
         }
@@ -353,10 +404,30 @@ public class NaukriAnswers {
         return null;
     }
 
+    // "Are you holding any counter offer?" / "Any offer in hand?", answered from
+    // offer_in_hand. null when the question isn't about offers the candidate holds.
+    static String offerAnswer(String q) {
+        boolean offerQ = q.matches(".*\\b(counter[ -]?offers?|offers? (letter )?(do you have |you have )?in[ -]hand|how many (job )?offers?|offers? in (the )?pipeline)\\b.*")
+                || q.matches(".*\\b(holding|have|having|got|received|any)\\b.*\\b(any|other|another|active|current|existing|an|job) (job )?offers?\\b.*");
+        if (!offerQ) return null;
+        String offer = Answers.get("offer_in_hand", "No");
+        if (!offer.equalsIgnoreCase("no")) return offer;
+        if (q.contains("how many") || q.contains("number of")) return "0";
+        return q.matches("^(what|which|mention|specify)\\b.*") ? "No offer in hand" : "No";
+    }
+
     // Notice period / joining questions, answered from notice_period_days.
     // null when the question isn't about joining.
     static String noticeAnswer(String q) {
         int days = Integer.parseInt(Answers.get("notice_period_days", "30").replaceAll("[^0-9]", ""));
+        // "What is your LWD?" — only a real date when last_working_day is set (i.e. resigned)
+        String lwd = Answers.get("last_working_day", "");
+        if (q.matches(".*\\b(lwd|last working (day|date))\\b.*")) {
+            return !lwd.isEmpty() ? lwd : days == 0 ? "Immediate" : "Not serving notice yet, notice period is " + days + " days";
+        }
+        if (q.matches(".*\\b(are you|currently)\\b.*\\bserving\\b.*\\bnotice\\b.*")) {
+            return lwd.isEmpty() ? "No" : "Yes";
+        }
         // "Can you join within 30 days?" / "join in 2 months" → Yes only if the notice fits
         java.util.regex.Matcher m = java.util.regex.Pattern
                 .compile("\\bjoin\\w*\\s+(?:in|within)\\s+(\\d+)\\s*(days?|weeks?|months?)").matcher(q);
